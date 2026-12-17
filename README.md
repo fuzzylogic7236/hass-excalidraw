@@ -6,6 +6,8 @@ Draw a floor plan or system diagram, connect its elements to Home Assistant enti
 
 ## Install through Marketplace
 
+[Open Excalidraw in your Home Assistant Marketplace](https://my.home-assistant.io/redirect/marketplace_repository/?owner=fuzzylogic7236&repository=hass-excalidraw&category=plugin)
+
 Use Home Assistant **2026.12.0 or newer**. This card uses the [Marketplace dashboard ZIP format](https://contributors.home-assistant.io/marketplace/guides/dashboard/).
 
 1. Go to **Settings → Marketplace → Add from link** and connect GitHub if prompted.

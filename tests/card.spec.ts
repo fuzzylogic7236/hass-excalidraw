@@ -1,4 +1,7 @@
 import { expect, test } from "@playwright/test";
+import { unzipSync } from "fflate";
+import { readFileSync } from "node:fs";
+import { extname } from "node:path";
 import type { ExcalidrawCard } from "../src/card";
 import type { CardEditor } from "../src/editor";
 import type { Config } from "../src/model";
@@ -59,18 +62,42 @@ test("the simulator updates the same drawing and persists an edited binding", as
   expect(errors).toEqual([]);
 });
 
-test("Home Assistant host opens the editor and applies a new drawing", async ({
+test("Marketplace ZIP opens the editor and applies a new drawing", async ({
   page,
 }) => {
-  // Mirror HA's nested /local mount and cache-busting module URL.
-  await page.route("**/local/hass-excalidraw/**", async (route) => {
-    const url = route.request().url().replace("/local/hass-excalidraw/", "/");
-    await route.fulfill({ response: await route.fetch({ url }) });
+  // Serve the actual release artifact at the URL that Marketplace registers.
+  const manifest = JSON.parse(readFileSync("hacs.json", "utf8"));
+  const archive = unzipSync(
+    readFileSync(manifest.filename.replace(/\.js$/, ".zip")),
+  );
+  const entry = "hass-excalidraw/" + manifest.filename;
+  expect(archive[entry]).toBeDefined();
+  const contentTypes: Record<string, string> = {
+    ".js": "text/javascript",
+    ".css": "text/css",
+    ".html": "text/html",
+    ".woff2": "font/woff2",
+  };
+  const missing: string[] = [];
+  await page.route("**/local/**", async (route) => {
+    const path = new URL(route.request().url()).pathname.replace(
+      /^\/local\/community\//,
+      "",
+    );
+    const file = archive[path];
+    if (!file) {
+      missing.push(path);
+      return route.fulfill({ status: 404 });
+    }
+    await route.fulfill({
+      contentType: contentTypes[extname(path)],
+      body: Buffer.from(file),
+    });
   });
   await page.route("**/host", (route) =>
     route.fulfill({
       contentType: "text/html",
-      body: '<script type="module" src="/local/hass-excalidraw/hass-excalidraw.js?v=0.1.0"></script>',
+      body: `<script type="module" src="/local/community/${entry}?v=123-0.1.1"></script>`,
     }),
   );
   await page.goto("/host");
@@ -106,7 +133,7 @@ test("Home Assistant host opens the editor and applies a new drawing", async ({
   await page.getByText("Open drawing editor").click();
   await expect(page.locator("iframe")).toHaveAttribute(
     "src",
-    /local\/hass-excalidraw\/index.html\?editor$/,
+    /local\/community\/hass-excalidraw\/index\.html\?editor$/,
   );
   const editor = page.frameLocator("iframe");
   const canvas = editor.locator("canvas.interactive");
@@ -150,6 +177,7 @@ test("Home Assistant host opens the editor and applies a new drawing", async ({
   await editor.getByRole("button", { name: "Cancel", exact: true }).click();
   await expect(target).toHaveCount(1);
   expect(await calls()).toHaveLength(1);
+  expect(missing).toEqual([]);
 });
 
 test("a downloaded scene round-trips on a narrow screen", async ({

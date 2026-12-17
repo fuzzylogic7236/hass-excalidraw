@@ -1,0 +1,53 @@
+:host {
+  display: block;
+}
+ha-card {
+  display: block;
+  overflow: hidden;
+}
+h2 {
+  font: var(--ha-card-header-font-size, 22px) sans-serif;
+  margin: 16px;
+}
+h2[hidden],
+p:empty {
+  display: none;
+}
+p {
+  padding: 16px;
+  margin: 0;
+}
+[role="alert"] {
+  color: var(--error-color, #b42318);
+}
+svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  pointer-events: none;
+}
+svg g[data-entity] {
+  pointer-events: bounding-box;
+}
+svg g[role="button"] {
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: filter 0.15s;
+}
+svg g[role="button"]:hover,
+svg g[role="button"]:focus-visible {
+  filter: drop-shadow(0 0 4px #7061ef88);
+  outline: 2px solid #7567dd;
+  outline-offset: 4px;
+}
+svg .missing path[stroke]:not([stroke="none"]) {
+  stroke-dasharray: 5 5;
+  stroke: #8e909a;
+}
+@media (prefers-reduced-motion: no-preference) {
+  path {
+    transition:
+      fill 0.22s,
+      stroke 0.22s;
+  }
+}
